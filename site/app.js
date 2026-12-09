@@ -51,6 +51,17 @@ function spark(row){
 const kst = new Intl.DateTimeFormat("ko-KR", {timeZone:"Asia/Seoul", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", hour12:false});
 const easternDate = new Intl.DateTimeFormat("en-CA", {timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"});
 let snapshot;
+const shortKst = new Intl.DateTimeFormat("en-GB", {timeZone:"Asia/Seoul",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+function shortTime(stamp){
+  const parts=Object.fromEntries(shortKst.formatToParts(stamp).map(p=>[p.type,p.value]));
+  return `${parts.month}/${parts.day} ${parts.hour}:${parts.minute}`;
+}
+function staleSummary(d){
+  // Rankings repeat universe entries. Count each source record once.
+  const records=[...d.indices,...d.rates,d.calculated_spread,d.intraday_rate,...d.fx,...d.sectors,...d.watch,...d.universe,...d.assets];
+  const times=records.filter(r=>r?.stale).map(r=>Date.parse(r.stale_at_utc)).filter(Number.isFinite);
+  return times.length ? `${times.length}개 항목은 직전 값이에요 · 가장 오래된 값 ${shortTime(Math.min(...times))} KST` : "";
+}
 function marketState(calendar, now){
   const day = easternDate.format(now);
   if(!calendar || day < calendar.start || day > calendar.end) return "unknown";
@@ -69,13 +80,15 @@ function updateClock(now=Date.now()){
   const updated = Date.parse(snapshot.updated_at_utc);
   const age = now - updated;
   const warn = age > 3*86400000 || (state==="open" && age > 45*60000);
-  $("warning").hidden = !warn;
-  $("warning").textContent = warn ? `데이터 갱신이 멈췄을 수 있어요(마지막 갱신 ${kst.format(updated)} KST)` : "";
+  const delay=warn ? `데이터 갱신이 멈췄을 수 있어요(마지막 갱신 ${kst.format(updated)} KST)` : "";
+  const message=[delay,staleSummary(snapshot)].filter(Boolean).join(" · ");
+  $("warning").hidden = !message;
+  $("warning").textContent = message;
 }
 function staleNote(row, fields){
   if(!row?.stale) return "";
   const times = fields ? fields.map(key=>row.stale_fields?.[key]).filter(Boolean).sort() : [row.stale_at_utc];
-  return times[0] ? `<small class="old">직전 값(${kst.format(Date.parse(times[0]))} KST)</small>` : "";
+  return times[0] ? `<small class="old">직전 ${shortTime(Date.parse(times[0]))}</small>` : "";
 }
 function spreadNote(d){
   const [two,ten,official]=d.rates;
@@ -87,15 +100,15 @@ function spreadNote(d){
 function tile(row,unit="",isIndex=false,rate=false,extra=""){
   const inversion=row.symbol==="T10Y2Y" && row.price<0 ? " · 역전" : "";
   const change=rate ? delta(row.change,"%p") : delta(row.pct,"%");
-  return `<article class="card"><h3>${label(row)}${inversion}</h3><small class="meta">${text(row.symbol)} · ${text(row.date)}</small><div class="value">${fmt(row.price,unit)}</div><div class="delta ${trend(row.change)}">${isIndex?delta(row.change,"")+" · ":""}${change}</div>${isIndex?spark(row):""}${extra}${staleNote(row)}</article>`;
+  return `<article class="card"><h3>${label(row)}${inversion}</h3><small class="meta">${text(row.symbol)} · ${text(row.date)}</small><div class="value">${fmt(row.price,unit)}</div><div class="delta ${trend(row.change)}">${isIndex?delta(row.change,"")+" · ":""}${change}</div>${isIndex?spark(row):""}${extra}${staleNote(row,isIndex?["price","change","pct"]:undefined)}</article>`;
 }
 function watch(row){
   const cap=row.cap>=1e12?fmt(row.cap/1e12,"조 달러"):Number.isFinite(row.cap)?fmt(row.cap/1e9,"십억 달러"):unknown;
   const bar=Number.isFinite(row.position)?`<span class="track"><i style="width:${Math.max(0,Math.min(100,row.position))}%"></i></span>`:"";
-  return `<tr><td><b>${text(row.symbol)}</b><small class="range">${text(row.date)}</small>${staleNote(row,["date"])}</td>
-    <td>${fmt(row.price)}${staleNote(row,["price"])}</td><td class="${trend(row.pct)}">${delta(row.pct,"%")}${staleNote(row,["pct"])}</td>
-    <td>${fmt(row.position,"%")}${bar}<small class="range">${fmt(row.low)}–${fmt(row.high)}</small>${staleNote(row,["position","low","high","price"])}</td>
-    <td>${cap}${staleNote(row,["cap"])}</td></tr>`;
+  return `<tr><td><b>${text(row.symbol)}</b>${staleNote(row)}<small class="range">${text(row.date)}</small></td>
+    <td>${fmt(row.price)}</td><td class="${trend(row.pct)}">${delta(row.pct,"%")}</td>
+    <td>${fmt(row.position,"%")}${bar}<small class="range">${fmt(row.low)}–${fmt(row.high)}</small></td>
+    <td>${cap}</td></tr>`;
 }
 function render(d){
   snapshot=d;
@@ -126,7 +139,7 @@ async function refresh(){
     if(!$("index-list").children.length){
       $("state").textContent="장 상태 미확인"; $("updated").textContent="갱신 시각 미확인";
     }
-    $("notice").textContent="새 시세를 불러오지 못했어. 5분 뒤 다시 확인해.";
+    $("notice").textContent="새 시세를 불러오지 못했어요. 5분 뒤 다시 확인할게요.";
   }
 }
 refresh();

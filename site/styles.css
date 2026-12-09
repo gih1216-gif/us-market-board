@@ -221,7 +221,13 @@ footer.container { padding-bottom:40px; line-height:1.9 }
 @media(max-width:640px){
   .container,.nav-in { padding-left:16px; padding-right:16px }
   .nav-links { gap:10px } .nav-in { gap:12px } .nav-links a { font-size:11px }
-  .hero { padding:74px 0 20px } .hero p { font-size:11px }
+  .hero { padding:58px 0 12px } .hero h1 { font-size:32px; margin:5px 0 } .hero p { font-size:13px }
+  #indices h2 { margin-bottom:6px }
+  #index-list { gap:6px }
+  #index-list .card { padding:8px 10px }
+  #index-list .meta { font-size:13px; line-height:1.2; margin:1px 0 3px }
+  #index-list .delta { font-size:13px; margin-top:1px }
+  #index-list .spark { height:18px; margin-top:3px }
   section { margin-bottom:28px } h2 { font-size:22px; margin-bottom:10px }
   .grid,.heat { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
   .card,.sector { padding:13px } .value { font-size:23px } h3 { font-size:14px }
