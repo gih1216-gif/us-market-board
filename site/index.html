@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>미국 증시 현황판</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📈%3C/text%3E%3C/svg%3E">
+<script>try { const t=localStorage.getItem('market-theme'); if(t==='light'||t==='dark') document.documentElement.dataset.theme=t } catch {}</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&amp;display=swap">
+<link rel="stylesheet" href="styles.css">
+<script src="app.js" defer></script>
+</head>
+<body id="top">
+<nav class="nav"><div class="nav-in"><a class="brand" href="#top">미국 증시</a><div class="nav-links"><a href="#indices">지수</a><a href="#rates">금리·환율</a><a href="#sectors">섹터</a><a href="#watch">관심종목</a></div><div class="nav-right">
+<button class="theme-toggle" type="button" role="switch" aria-checked="false" aria-label="다크 모드"><span class="tt-track"><span class="tt-knob"><span class="tt-ic sun" aria-hidden="true">☀</span><span class="tt-ic moon" aria-hidden="true">☾</span></span></span></button>
+</div></div></nav>
+<main class="container">
+<header class="hero reveal"><span class="badge" id="state">장 상태 확인 중</span><h1>미국 증시 현황판</h1><p><span id="updated">시세를 불러오는 중</span> · 약 15분 지연 시세</p><p id="notice" role="status"></p></header>
+<p class="warning" id="warning" role="status" hidden></p>
+<section class="reveal" id="indices"><h2>주요 지수</h2><div class="grid indices" id="index-list"></div></section>
+<section class="reveal" id="rates"><h2>금리·환율</h2><div class="grid rates" id="rate-list"></div></section>
+<section class="reveal" id="sectors"><h2>섹터 히트맵</h2><div class="heat" id="sector-list"></div></section>
+<section class="reveal" id="watch"><h2>관심종목</h2><div class="card table-card"><table><thead><tr><th>종목</th><th>현재가 <small>USD</small></th><th>등락률</th><th>52주 위치</th><th>시가총액</th></tr></thead><tbody id="watch-list"></tbody></table></div></section>
+<section class="reveal"><h2>상승·하락 상위</h2><p class="sub" id="coverage"></p><div class="rank-grid"><article class="card"><h3>상승 상위 5</h3><ol id="gainers"></ol></article><article class="card"><h3>하락 상위 5</h3><ol id="losers"></ol></article></div></section>
+<section class="reveal"><h2>원자재·코인</h2><div class="grid assets" id="assets"></div></section>
+</main><footer class="container">데이터 출처 · <a href="https://finance.yahoo.com/">Yahoo Finance</a> (비공식) · <a href="https://fred.stlouisfed.org/">FRED</a><br>투자 권유 아님</footer>
+</body></html>
+

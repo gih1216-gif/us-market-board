@@ -1,0 +1,8 @@
+.local/
+_screens/
+__pycache__/
+site/data.json
+기존 파일/
+
+
+_old_git/
