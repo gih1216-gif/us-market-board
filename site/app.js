@@ -64,23 +64,25 @@ function marketState(calendar, now){
 function updateClock(now=Date.now()){
   if(!snapshot) return;
   const state = marketState(snapshot.calendar,now);
-  $("state").textContent = {open:"??? ?? ?",pre:"????",after:"?????",closed:"????? ??",unknown:"? ?? ???"}[state];
+  $("state").textContent = {open:"정규장 거래 중",pre:"프리마켓",after:"애프터마켓",closed:"휴장",unknown:"장 상태 미확인"}[state];
   $("state").className = "badge "+state;
   const updated = Date.parse(snapshot.updated_at_utc);
   const age = now - updated;
   const warn = age > 3*86400000 || (state==="open" && age > 45*60000);
   $("warning").hidden = !warn;
-  $("warning").textContent = warn ? `??? ??? ??? ? ???(??? ?? ${kst.format(updated)} KST)` : "";
+  $("warning").textContent = warn ? `데이터 갱신이 멈췄을 수 있어요(마지막 갱신 ${kst.format(updated)} KST)` : "";
 }
-function staleNote(row){
-  return row?.stale ? `<small class="old">?? ?(${kst.format(Date.parse(row.stale_at_utc))} KST)</small>` : "";
+function staleNote(row, fields){
+  if(!row?.stale) return "";
+  const times = fields ? fields.map(key=>row.stale_fields?.[key]).filter(Boolean).sort() : [row.stale_at_utc];
+  return times[0] ? `<small class="old">직전 값(${kst.format(Date.parse(times[0]))} KST)</small>` : "";
 }
 function spreadNote(d){
   const [two,ten,official]=d.rates;
   const calc=d.calculated_spread;
   const different=[two.date,ten.date,official.date].every(Boolean) && (two.date!==official.date || ten.date!==official.date);
-  const note=different ? "2??10?? ??? ??<br>" : "";
-  return `<small class="meta">${note}??? 10??2? ? ${text(calc?.date)} ? ${fmt(calc?.price,"%p")}${calc?.price<0?" ? ??":""}</small>${staleNote(calc)}`;
+  const note=different ? "2년·10년과 기준일 다름<br>" : "";
+  return `<small class="meta">${note}계산값 10년−2년 · ${text(calc?.date)} · ${fmt(calc?.price,"%p")}${calc?.price<0?" · 역전":""}</small>${staleNote(calc)}`;
 }
 function tile(row,unit="",isIndex=false,rate=false,extra=""){
   const inversion=row.symbol==="T10Y2Y" && row.price<0 ? " · 역전" : "";
@@ -90,7 +92,10 @@ function tile(row,unit="",isIndex=false,rate=false,extra=""){
 function watch(row){
   const cap=row.cap>=1e12?fmt(row.cap/1e12,"조 달러"):Number.isFinite(row.cap)?fmt(row.cap/1e9,"십억 달러"):unknown;
   const bar=Number.isFinite(row.position)?`<span class="track"><i style="width:${Math.max(0,Math.min(100,row.position))}%"></i></span>`:"";
-  return `<tr><td><b>${text(row.symbol)}</b><small class="range">${text(row.date)}</small>${staleNote(row)}</td><td>${fmt(row.price)}</td><td class="${trend(row.pct)}">${delta(row.pct,"%")}</td><td>${fmt(row.position,"%")}${bar}<small class="range">${fmt(row.low)}–${fmt(row.high)}</small></td><td>${cap}</td></tr>`;
+  return `<tr><td><b>${text(row.symbol)}</b><small class="range">${text(row.date)}</small>${staleNote(row,["date"])}</td>
+    <td>${fmt(row.price)}${staleNote(row,["price"])}</td><td class="${trend(row.pct)}">${delta(row.pct,"%")}${staleNote(row,["pct"])}</td>
+    <td>${fmt(row.position,"%")}${bar}<small class="range">${fmt(row.low)}–${fmt(row.high)}</small>${staleNote(row,["position","low","high","price"])}</td>
+    <td>${cap}${staleNote(row,["cap"])}</td></tr>`;
 }
 function render(d){
   snapshot=d;

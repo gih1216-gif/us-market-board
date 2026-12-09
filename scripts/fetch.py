@@ -181,7 +181,7 @@ def main():
     session = schedule[schedule.market_open <= now].index[-1].date().isoformat()
     data = dict(updated_at_utc=now.isoformat(), updated_at_kst=now.astimezone(
         ZoneInfo("Asia/Seoul")).isoformat(), market_state=state, calendar=calendar,
-        delay_note="?? ???, ? 15? ??", ranking_date=session,
+        delay_note="무료 데이터, 약 15분 지연", ranking_date=session,
         indices=[quotes[s] for s in INDICES], rates=[fred(s, now, histories) for s in ["DGS2","DGS10","T10Y2Y"]],
         intraday_rate=quotes["^TNX"], fx=[quotes[s] for s in FX], sectors=[quotes[s] for s in SECTORS],
         watch=[watch_row(quotes[s]) for s in WATCH], universe=ranked, assets=[quotes[s] for s in ASSETS])
