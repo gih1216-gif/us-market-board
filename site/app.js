@@ -56,11 +56,12 @@ function shortTime(stamp){
   const parts=Object.fromEntries(shortKst.formatToParts(stamp).map(p=>[p.type,p.value]));
   return `${parts.month}/${parts.day} ${parts.hour}:${parts.minute}`;
 }
-function staleSummary(d){
-  // Rankings repeat universe entries. Count each source record once.
-  const records=[...d.indices,...d.rates,d.calculated_spread,d.intraday_rate,...d.fx,...d.sectors,...d.watch,...d.universe,...d.assets];
-  const times=records.filter(r=>r?.stale).map(r=>Date.parse(r.stale_at_utc)).filter(Number.isFinite);
-  return times.length ? `${times.length}개 항목은 직전 값이에요 · 가장 오래된 값 ${shortTime(Math.min(...times))} KST` : "";
+function staleSummary(){
+  const marks=document.querySelectorAll("main .old[data-symbol]");
+  if(!marks.length) return "";
+  const symbols=new Set(Array.from(marks,m=>m.dataset.symbol));
+  const oldest=Math.min(...Array.from(marks,m=>Number(m.dataset.stamp)));
+  return `${symbols.size}개 항목은 직전 값이에요 · 가장 오래된 값 ${shortTime(oldest)} KST`;
 }
 function marketState(calendar, now){
   const day = easternDate.format(now);
@@ -81,14 +82,15 @@ function updateClock(now=Date.now()){
   const age = now - updated;
   const warn = age > 3*86400000 || (state==="open" && age > 45*60000);
   const delay=warn ? `데이터 갱신이 멈췄을 수 있어요(마지막 갱신 ${kst.format(updated)} KST)` : "";
-  const message=[delay,staleSummary(snapshot)].filter(Boolean).join(" · ");
+  const message=[delay,staleSummary()].filter(Boolean).join(" · ");
   $("warning").hidden = !message;
   $("warning").textContent = message;
 }
-function staleNote(row, fields){
+function staleNote(row, fields, detail=""){
   if(!row?.stale) return "";
-  const times = fields ? fields.map(key=>row.stale_fields?.[key]).filter(Boolean).sort() : [row.stale_at_utc];
-  return times[0] ? `<small class="old">직전 ${shortTime(Date.parse(times[0]))}</small>` : "";
+  const stamps=fields ? fields.map(key=>row.stale_fields?.[key]) : [row.stale_at_utc];
+  const stamp=Math.min(...stamps.map(s=>Date.parse(s)).filter(Number.isFinite));
+  return Number.isFinite(stamp) ? `<small class="old" data-symbol="${text(row.symbol || "DGS10-DGS2")}" data-stamp="${stamp}">직전 ${detail}${shortTime(stamp)}</small>` : "";
 }
 function spreadNote(d){
   const [two,ten,official]=d.rates;
@@ -103,16 +105,19 @@ function tile(row,unit="",isIndex=false,rate=false,extra=""){
   return `<article class="card"><h3>${label(row)}${inversion}</h3><small class="meta">${text(row.symbol)} · ${text(row.date)}</small><div class="value">${fmt(row.price,unit)}</div><div class="delta ${trend(row.change)}">${isIndex?delta(row.change,"")+" · ":""}${change}</div>${isIndex?spark(row):""}${extra}${staleNote(row,isIndex?["price","change","pct"]:undefined)}</article>`;
 }
 function watch(row){
+  const fields=row.stale_fields || {};
+  const names=[["시총",["cap"]],["52주",["low","high","position"]],["등락률",["pct","change"]],["기준일",["date"]]]
+    .filter(([,keys])=>keys.some(k=>fields[k])).map(([name])=>name);
+  const detail=!fields.price && names.length ? names.join("·")+" " : "";
   const cap=row.cap>=1e12?fmt(row.cap/1e12,"조 달러"):Number.isFinite(row.cap)?fmt(row.cap/1e9,"십억 달러"):unknown;
   const bar=Number.isFinite(row.position)?`<span class="track"><i style="width:${Math.max(0,Math.min(100,row.position))}%"></i></span>`:"";
-  return `<tr><td><b>${text(row.symbol)}</b>${staleNote(row)}<small class="range">${text(row.date)}</small></td>
+  return `<tr><td><b>${text(row.symbol)}</b>${staleNote(row,undefined,detail)}<small class="range">${text(row.date)}</small></td>
     <td>${fmt(row.price)}</td><td class="${trend(row.pct)}">${delta(row.pct,"%")}</td>
     <td>${fmt(row.position,"%")}${bar}<small class="range">${fmt(row.low)}–${fmt(row.high)}</small></td>
     <td>${cap}</td></tr>`;
 }
 function render(d){
   snapshot=d;
-  updateClock();
   $("updated").textContent="갱신 "+new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(d.updated_at_kst))+" KST";
   $("index-list").innerHTML=d.indices.map(r=>tile(r,"",true)).join("");
   $("rate-list").innerHTML=d.rates.map(r=>tile(r,r.symbol==="T10Y2Y"?"%p":"%",false,true,r.symbol==="T10Y2Y"?spreadNote(d):"")).join("")+tile(d.intraday_rate,"%",false,true)+d.fx.map(r=>tile(r,r.symbol==="KRW=X"?"원":"")).join("");
@@ -128,6 +133,7 @@ function render(d){
     if(!d[key].length) $(key).textContent=d.ranking_coverage ? "해당 종목 없음" : unknown;
   }
   $("assets").innerHTML=d.assets.map(r=>tile(r," USD")).join("");
+  updateClock();
 }
 async function refresh(){
   try {
